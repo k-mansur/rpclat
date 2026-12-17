@@ -49,6 +49,12 @@ class FreshnessTest(unittest.TestCase):
     def test_no_heads(self):
         self.assertIsNone(probe.apply_freshness([]))
 
+    def test_dead_node_keeps_null_lag(self):
+        dead = probe.Result(probe.Endpoint("dead", "http://localhost:8547"), failed=3)
+        fresh = probe.Result(probe.Endpoint("a", "http://localhost:8545"), head_block=100)
+        self.assertEqual(probe.apply_freshness([dead, fresh]), 100)
+        self.assertIsNone(dead.lag)
+
 
 class StoreTest(unittest.TestCase):
     def test_roundtrip(self):
@@ -79,3 +85,8 @@ class CliTest(unittest.TestCase):
 
     def test_bad_samples(self):
         self.assertEqual(cli.main(["missing.txt", "--samples", "0"]), 2)
+
+    def test_table_row_uses_dashes(self):
+        result = probe.Result(probe.Endpoint("dead", "http://localhost:8547"), failed=2)
+        self.assertIn("dead", cli.format_row(result))
+        self.assertIn("-", cli.format_row(result))
